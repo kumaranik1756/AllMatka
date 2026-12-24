@@ -110,7 +110,11 @@ jobs:
 
       - name: Install, build, and sync Capacitor Android
         run: |
-          npm ci || npm install
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
           npm run build
           npx cap sync android
 
