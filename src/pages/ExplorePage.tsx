@@ -3,7 +3,8 @@ import { RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { RecipeCard } from '../components/RecipeCard';
 import { SeoHead } from '../components/SeoHead';
-import { allRecipes, categoriesData } from '../data/recipes';
+import { useRecipeData } from '../context/RecipeDataContext';
+import { categoriesData } from '../data/recipes';
 
 interface ExplorePageProps {
   isFavorite: (slug: string) => boolean;
@@ -13,6 +14,7 @@ interface ExplorePageProps {
 const PAGE_SIZE = 24;
 
 export function ExplorePage({ isFavorite, onToggleFavorite }: ExplorePageProps) {
+  const { allRecipes, ready } = useRecipeData();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialQuery = searchParams.get('q') || '';
 
@@ -21,6 +23,7 @@ export function ExplorePage({ isFavorite, onToggleFavorite }: ExplorePageProps) 
   const [category, setCategory] = useState<string>('all');
   const [cuisine, setCuisine] = useState<string>('all');
   const [difficulty, setDifficulty] = useState<string>('all');
+  const [maxMinutes, setMaxMinutes] = useState<number>(0);
   const [sortBy, setSortBy] = useState<'featured' | 'name' | 'time' | 'ingredients'>('featured');
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -38,6 +41,7 @@ export function ExplorePage({ isFavorite, onToggleFavorite }: ExplorePageProps) 
     setCategory('all');
     setCuisine('all');
     setDifficulty('all');
+    setMaxMinutes(0);
     setSortBy('featured');
     setVisibleCount(PAGE_SIZE);
     setSearchParams({}, { replace: true });
@@ -47,7 +51,8 @@ export function ExplorePage({ isFavorite, onToggleFavorite }: ExplorePageProps) 
     (diet !== 'all' ? 1 : 0) +
     (category !== 'all' ? 1 : 0) +
     (cuisine !== 'all' ? 1 : 0) +
-    (difficulty !== 'all' ? 1 : 0);
+    (difficulty !== 'all' ? 1 : 0) +
+    (maxMinutes > 0 ? 1 : 0);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -56,6 +61,7 @@ export function ExplorePage({ isFavorite, onToggleFavorite }: ExplorePageProps) 
       if (category !== 'all' && r.category !== category) return false;
       if (cuisine !== 'all' && r.cuisine !== cuisine) return false;
       if (difficulty !== 'all' && r.difficulty !== difficulty) return false;
+      if (maxMinutes > 0 && r.totalMinutes > maxMinutes) return false;
       if (q) {
         const nameMatch = r.name.toLowerCase().includes(q);
         const cuisineMatch = r.cuisine.toLowerCase().includes(q);
@@ -81,7 +87,7 @@ export function ExplorePage({ isFavorite, onToggleFavorite }: ExplorePageProps) 
         Number(Boolean(b.featured)) - Number(Boolean(a.featured)) ||
         a.name.localeCompare(b.name)
     );
-  }, [query, diet, category, cuisine, difficulty, sortBy]);
+  }, [allRecipes, query, diet, category, cuisine, difficulty, maxMinutes, sortBy]);
 
   const shown = filtered.slice(0, visibleCount);
   const quickSuggestions = ['Paneer', 'Chicken', 'Biryani', 'Pasta', 'Masala', 'Chocolate', 'Avocado'];
@@ -98,7 +104,7 @@ export function ExplorePage({ isFavorite, onToggleFavorite }: ExplorePageProps) 
           Explore Recipes
         </h1>
         <p className="text-sm text-[#5C615C] mt-0.5 tabular-nums">
-          Search across {allRecipes.length.toLocaleString()} recipes by name or ingredient
+          Search across {categoriesData.totalRecipes.toLocaleString()} recipes by name or ingredient
         </p>
       </div>
 
@@ -146,7 +152,7 @@ export function ExplorePage({ isFavorite, onToggleFavorite }: ExplorePageProps) 
         </button>
       </div>
 
-      {/* Quick Diet segmented bar + ingredient prompts */}
+      {/* Quick Diet & Time toggles + ingredient prompts */}
       <div className="flex flex-wrap items-center gap-2 mb-4">
         <div className="inline-flex items-center p-1 bg-[#EFEAE0] rounded-xl">
           {(
@@ -171,6 +177,21 @@ export function ExplorePage({ isFavorite, onToggleFavorite }: ExplorePageProps) 
             </button>
           ))}
         </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            setMaxMinutes((m) => (m === 30 ? 0 : 30));
+            setVisibleCount(PAGE_SIZE);
+          }}
+          className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+            maxMinutes === 30
+              ? 'bg-[#1F5E3B] text-white'
+              : 'bg-white text-[#1E211E] hover:bg-[#E8F1EB] hover:text-[#1F5E3B]'
+          }`}
+        >
+          Under 30 min
+        </button>
 
         <div className="flex flex-wrap items-center gap-1.5">
           {quickSuggestions.map((term) => (
@@ -265,7 +286,9 @@ export function ExplorePage({ isFavorite, onToggleFavorite }: ExplorePageProps) 
       {/* Results header */}
       <div className="flex items-center justify-between gap-4 mb-4 text-xs sm:text-sm text-[#5C615C]">
         <span className="tabular-nums font-medium">
-          Showing {shown.length.toLocaleString()} of {filtered.length.toLocaleString()} matching recipes
+          {ready
+            ? `Showing ${shown.length.toLocaleString()} of ${filtered.length.toLocaleString()} matching recipes`
+            : 'Loading recipes...'}
         </span>
         {(query || activeFilterCount > 0 || sortBy !== 'featured') && (
           <button
@@ -280,7 +303,13 @@ export function ExplorePage({ isFavorite, onToggleFavorite }: ExplorePageProps) 
       </div>
 
       {/* Results grid */}
-      {shown.length > 0 ? (
+      {!ready ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-64 rounded-2xl bg-[#EFEAE0] animate-pulse" />
+          ))}
+        </div>
+      ) : shown.length > 0 ? (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {shown.map((recipe) => (
@@ -298,7 +327,7 @@ export function ExplorePage({ isFavorite, onToggleFavorite }: ExplorePageProps) 
               <button
                 type="button"
                 onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
-                className="h-12 px-7 rounded-xl bg-[#1F5E3B] hover:bg-[#16462B] text-white text-sm font-semibold transition-colors shadow-sm cursor-pointer tabular-nums"
+                className="h-11 px-6 rounded-xl bg-[#1F5E3B] hover:bg-[#16462B] text-white text-sm font-semibold transition-colors shadow-sm cursor-pointer tabular-nums"
               >
                 Load more ({(filtered.length - visibleCount).toLocaleString()} remaining)
               </button>

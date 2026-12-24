@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Check,
+  ChefHat,
   Clock,
   ExternalLink,
   Heart,
@@ -9,53 +10,82 @@ import {
   Plus,
   Printer,
   Share2,
+  ShoppingCart,
   Users,
 } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
+import { CookModeModal } from '../components/CookModeModal';
 import { CookingTimer } from '../components/CookingTimer';
 import { DietMark } from '../components/DietMark';
 import { RecipeCard } from '../components/RecipeCard';
 import { RecipeImage } from '../components/RecipeImage';
 import { SeoHead } from '../components/SeoHead';
-import {
-  formatDurationIso,
-  formatMinutes,
-  getRecipeBySlug,
-  getRelatedRecipes,
-} from '../data/recipes';
+import { useRecipeData } from '../context/RecipeDataContext';
+import { formatDurationIso, formatMinutes, getRelatedFromList } from '../data/recipes';
 import { scaleQuantity } from '../utils/scaling';
 
 interface RecipeDetailPageProps {
   isFavorite: (slug: string) => boolean;
   onToggleFavorite: (slug: string) => void;
   onRecordRecent: (slug: string) => void;
+  onAddToShoppingList: (
+    entries: { name: string; amount: string; recipeName?: string; recipeSlug?: string }[]
+  ) => number;
 }
 
 export function RecipeDetailPage({
   isFavorite,
   onToggleFavorite,
   onRecordRecent,
+  onAddToShoppingList,
 }: RecipeDetailPageProps) {
   const { slug = '' } = useParams();
-  const recipe = useMemo(() => getRecipeBySlug(slug), [slug]);
-  const related = useMemo(() => (recipe ? getRelatedRecipes(recipe, 4) : []), [recipe]);
+  const { allRecipes, ready, getRecipeBySlug } = useRecipeData();
+  const recipe = useMemo(() => getRecipeBySlug(slug), [getRecipeBySlug, slug]);
+  const related = useMemo(
+    () => (recipe ? getRelatedFromList(allRecipes, recipe, 4) : []),
+    [allRecipes, recipe]
+  );
 
   const [servings, setServings] = useState<number>(recipe?.servings || 4);
   const [checkedIngredients, setCheckedIngredients] = useState<Record<number, boolean>>({});
   const [completedSteps, setCompletedSteps] = useState<Record<number, boolean>>({});
   const [shareMessage, setShareMessage] = useState<string | null>(null);
+  const [cartMessage, setCartMessage] = useState<string | null>(null);
+  const [cookModeOpen, setCookModeOpen] = useState(false);
 
   useEffect(() => {
     if (!recipe) return;
     setServings(recipe.servings || 4);
     setCheckedIngredients({});
     setCompletedSteps({});
+    setCookModeOpen(false);
+    setCartMessage(null);
     onRecordRecent(recipe.slug);
   }, [recipe, onRecordRecent]);
 
+  // Allow Android hardware back button to dismiss Cook Mode cleanly
+  useEffect(() => {
+    if (!cookModeOpen) return;
+    const onBackRequest = (e: Event) => {
+      e.preventDefault();
+      setCookModeOpen(false);
+    };
+    window.addEventListener('matka:close-modal', onBackRequest);
+    return () => window.removeEventListener('matka:close-modal', onBackRequest);
+  }, [cookModeOpen]);
+
+  if (!ready) {
+    return (
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 pb-8">
+        <div className="h-72 rounded-2xl bg-[#EFEAE0] animate-pulse" />
+      </div>
+    );
+  }
+
   if (!recipe) {
     return (
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-12 pb-28 text-center">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-12 pb-20 text-center">
         <SeoHead title="Recipe Not Found" description="The requested recipe could not be found." />
         <h1 className="font-display text-3xl font-semibold text-[#1E211E]">Recipe not found</h1>
         <p className="text-sm text-[#5C615C] mt-2">
@@ -99,7 +129,9 @@ export function RecipeDetailPage({
     recipeCuisine: recipe.cuisine,
     suitableForDiet:
       recipe.diet === 'vegetarian' ? 'https://schema.org/VegetarianDiet' : undefined,
-    recipeIngredient: recipe.ingredients.map((i) => i.raw || `${i.quantity} ${i.unit} ${i.name}`.trim()),
+    recipeIngredient: recipe.ingredients.map(
+      (i) => i.raw || `${i.quantity} ${i.unit} ${i.name}`.trim()
+    ),
     recipeInstructions: recipe.instructions.map((step, idx) => ({
       '@type': 'HowToStep',
       position: idx + 1,
@@ -136,6 +168,32 @@ export function RecipeDetailPage({
     window.setTimeout(() => setShareMessage(null), 2200);
   };
 
+  const handleAddIngredientsToCart = () => {
+    const entries = recipe.ingredients
+      .filter((_, idx) => !checkedIngredients[idx])
+      .map((ing) => {
+        const scaledQty = scaleQuantity(ing.quantity, factor);
+        return {
+          name: ing.name,
+          amount: [scaledQty, ing.unit].filter(Boolean).join(' '),
+          recipeName: recipe.name,
+          recipeSlug: recipe.slug,
+        };
+      });
+    const target = entries.length > 0 ? entries : recipe.ingredients.map((ing) => {
+      const scaledQty = scaleQuantity(ing.quantity, factor);
+      return {
+        name: ing.name,
+        amount: [scaledQty, ing.unit].filter(Boolean).join(' '),
+        recipeName: recipe.name,
+        recipeSlug: recipe.slug,
+      };
+    });
+    const added = onAddToShoppingList(target);
+    setCartMessage(added > 0 ? `Added ${added} items` : 'Already in list');
+    window.setTimeout(() => setCartMessage(null), 2400);
+  };
+
   const toggleIngredient = (idx: number) =>
     setCheckedIngredients((prev) => ({ ...prev, [idx]: !prev[idx] }));
 
@@ -151,6 +209,14 @@ export function RecipeDetailPage({
         type="article"
         jsonLd={jsonLd}
       />
+
+      {cookModeOpen && (
+        <CookModeModal
+          recipe={recipe}
+          servings={servings}
+          onClose={() => setCookModeOpen(false)}
+        />
+      )}
 
       {/* Breadcrumb */}
       <nav aria-label="Breadcrumb" className="text-xs text-[#5C615C] mb-3 flex items-center gap-1.5 flex-wrap no-print">
@@ -185,7 +251,7 @@ export function RecipeDetailPage({
             <DietMark diet={recipe.diet} showLabel />
             <span aria-hidden="true">·</span>
             <Link
-              to={recipe.isIndian ? '/indian' : '/international'}
+              to={recipe.isIndian ? '/categories/indian' : '/categories/global'}
               className="hover:text-[#1F5E3B] font-medium"
             >
               {recipe.cuisine}
@@ -213,16 +279,25 @@ export function RecipeDetailPage({
           <div className="flex flex-wrap items-center gap-2.5 mt-5 no-print">
             <button
               type="button"
+              onClick={() => setCookModeOpen(true)}
+              className="h-11 px-5 rounded-xl bg-[#1F5E3B] hover:bg-[#16462B] text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
+            >
+              <ChefHat className="w-4 h-4" strokeWidth={2} />
+              Start Cook Mode
+            </button>
+
+            <button
+              type="button"
               onClick={() => onToggleFavorite(recipe.slug)}
               aria-pressed={saved}
-              className={`h-11 px-5 rounded-xl text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer ${
+              className={`h-11 px-4 rounded-xl text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer ${
                 saved
                   ? 'bg-[#A9411A] text-white hover:bg-[#913615]'
-                  : 'bg-[#1F5E3B] text-white hover:bg-[#16462B]'
+                  : 'bg-white text-[#1E211E] hover:bg-[#EFEAE0] shadow-[0_1px_6px_-2px_rgba(30,33,30,0.08)]'
               }`}
             >
               <Heart className={`w-4 h-4 ${saved ? 'fill-white' : ''}`} strokeWidth={2} />
-              {saved ? 'Saved' : 'Save Recipe'}
+              {saved ? 'Saved' : 'Save'}
             </button>
 
             <button
@@ -271,7 +346,7 @@ export function RecipeDetailPage({
                 <Users className="w-3 h-3" /> Yield
               </dt>
               <dd className="text-sm font-semibold text-[#1E211E] mt-0.5 tabular-nums">
-                {servings} {servings === 1 ? 'srv' : 'srv'}
+                {servings} srv
               </dd>
             </div>
           </dl>
@@ -280,7 +355,7 @@ export function RecipeDetailPage({
 
       {/* Main Content Split: Ingredients + Steps */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
-        {/* Left: Ingredients + Timer */}
+        {/* Left: Ingredients + Shopping List button + Timer */}
         <div className="lg:col-span-5 space-y-5">
           <section className="bg-white rounded-2xl p-5 shadow-[0_2px_14px_-4px_rgba(30,33,30,0.06)] print-break-avoid">
             <div className="flex items-center justify-between gap-3 pb-3.5 border-b border-[#1E211E]/[0.07]">
@@ -355,6 +430,15 @@ export function RecipeDetailPage({
                 );
               })}
             </ul>
+
+            <button
+              type="button"
+              onClick={handleAddIngredientsToCart}
+              className="mt-4 w-full h-11 rounded-xl bg-[#E8F1EB] hover:bg-[#1F5E3B] text-[#1F5E3B] hover:text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer no-print"
+            >
+              <ShoppingCart className="w-4 h-4" strokeWidth={2} />
+              {cartMessage || 'Add to Shopping List'}
+            </button>
           </section>
 
           <CookingTimer defaultMinutes={recipe.cookMinutes || recipe.totalMinutes || 15} />
@@ -363,9 +447,18 @@ export function RecipeDetailPage({
         {/* Right: Instructions + Transparency Notices */}
         <div className="lg:col-span-7 space-y-5">
           <section className="bg-white rounded-2xl p-5 sm:p-6 shadow-[0_2px_14px_-4px_rgba(30,33,30,0.06)]">
-            <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#1E211E] pb-3.5 border-b border-[#1E211E]/[0.07]">
-              Cooking Instructions
-            </h2>
+            <div className="flex items-center justify-between gap-3 pb-3.5 border-b border-[#1E211E]/[0.07]">
+              <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#1E211E]">
+                Cooking Instructions
+              </h2>
+              <button
+                type="button"
+                onClick={() => setCookModeOpen(true)}
+                className="text-xs font-semibold text-[#1F5E3B] hover:underline whitespace-nowrap cursor-pointer no-print"
+              >
+                Step-by-step view
+              </button>
+            </div>
 
             <ol className="divide-y divide-[#1E211E]/[0.06] mt-1">
               {recipe.instructions.map((step, idx) => {
@@ -465,7 +558,7 @@ export function RecipeDetailPage({
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-display text-2xl font-semibold text-[#1E211E]">Related Recipes</h2>
             <Link
-              to={recipe.isIndian ? '/indian' : '/international'}
+              to={recipe.isIndian ? '/categories/indian' : '/categories/global'}
               className="text-[13px] font-semibold text-[#1F5E3B] hover:underline"
             >
               More {recipe.isIndian ? 'Indian' : 'global'} dishes

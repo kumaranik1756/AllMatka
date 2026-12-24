@@ -1,0 +1,152 @@
+name: Build Signed Android App Bundle (.aab)
+
+on:
+  workflow_dispatch:
+    inputs:
+      generate_new_keystore:
+        description: 'Generate a temporary release keystore if secrets are not yet set (download & save backup immediately)'
+        required: false
+        type: boolean
+        default: false
+  push:
+    branches:
+      - main
+
+jobs:
+  build-aab:
+    name: Build Signed app-release.aab
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Set up Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Determine signing mode
+        id: signing_mode
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          GEN_NEW: ${{ inputs.generate_new_keystore }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "mode=secrets" >> "$GITHUB_OUTPUT"
+            echo "Using existing GitHub Secrets for release signing."
+          elif [ "$GEN_NEW" = "true" ]; then
+            echo "mode=generate" >> "$GITHUB_OUTPUT"
+            echo "No signing secrets found; generating a temporary release keystore for this run."
+          else
+            echo "::error::Missing GitHub Secrets (KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD). Either add them in repository Settings or re-run manually with generate_new_keystore checked."
+            exit 1
+          fi
+
+      - name: Decode release keystore from GitHub Secrets
+        if: steps.signing_mode.outputs.mode == 'secrets'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '\n\r ' | base64 --decode > android/app/release-keystore.jks
+          echo "ACTIVE_KS_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "ACTIVE_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "ACTIVE_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+
+      - name: Generate temporary PKCS12 release keystore
+        if: steps.signing_mode.outputs.mode == 'generate'
+        run: |
+          mkdir -p keystore-backup
+          GEN_ALIAS="allmatka"
+          GEN_PASSWORD="$(openssl rand -base64 24 | tr -d '/+=\n')"
+          echo "::add-mask::$GEN_PASSWORD"
+
+          keytool -genkeypair -v \
+            -storetype PKCS12 \
+            -keystore keystore-backup/release-keystore.jks \
+            -alias "$GEN_ALIAS" \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass "$GEN_PASSWORD" \
+            -keypass "$GEN_PASSWORD" \
+            -dname "CN=ALL MATKA, OU=Mobile, O=ALL MATKA, L=India, S=India, C=IN"
+
+          cp keystore-backup/release-keystore.jks android/app/release-keystore.jks
+          GEN_BASE64="$(base64 -w 0 keystore-backup/release-keystore.jks)"
+          echo "::add-mask::$GEN_BASE64"
+
+          {
+            echo "ALL MATKA — Release Keystore Credentials"
+            echo "Keep this file strictly private and NEVER commit it to Git."
+            echo "Add all 4 values below to GitHub -> Settings -> Secrets and variables -> Actions,"
+            echo "then delete the ALL-MATKA-keystore-backup artifact from Actions."
+            echo ""
+            echo "KEY_ALIAS=$GEN_ALIAS"
+            echo "KEYSTORE_PASSWORD=$GEN_PASSWORD"
+            echo "KEY_PASSWORD=$GEN_PASSWORD"
+            echo ""
+            echo "KEYSTORE_BASE64=$GEN_BASE64"
+          } > keystore-backup/KEYSTORE_CREDENTIALS.txt
+
+          chmod 600 keystore-backup/release-keystore.jks keystore-backup/KEYSTORE_CREDENTIALS.txt
+
+          echo "ACTIVE_KS_PASSWORD=$GEN_PASSWORD" >> "$GITHUB_ENV"
+          echo "ACTIVE_KEY_ALIAS=$GEN_ALIAS" >> "$GITHUB_ENV"
+          echo "ACTIVE_KEY_PASSWORD=$GEN_PASSWORD" >> "$GITHUB_ENV"
+
+      - name: Install, build, and sync Capacitor Android
+        run: |
+          npm ci
+          npm run build
+          npx cap sync android
+
+      - name: Make Gradle wrapper executable and build signed AAB
+        working-directory: android
+        env:
+          KEYSTORE_PATH: release-keystore.jks
+          KEYSTORE_PASSWORD: ${{ env.ACTIVE_KS_PASSWORD }}
+          KEY_ALIAS: ${{ env.ACTIVE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ env.ACTIVE_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew bundleRelease --no-daemon
+
+      - name: Upload signed app-release.aab artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ALL-MATKA-app-release-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload temporary keystore backup artifact (3-day retention)
+        if: steps.signing_mode.outputs.mode == 'generate'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ALL-MATKA-keystore-backup
+          path: |
+            keystore-backup/release-keystore.jks
+            keystore-backup/KEYSTORE_CREDENTIALS.txt
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Cleanup temporary keystore and credentials files
+        if: always()
+        run: |
+          rm -f android/app/release-keystore.jks
+          rm -rf keystore-backup

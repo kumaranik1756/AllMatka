@@ -30,7 +30,7 @@ export function SplashScreen({ onComplete, durationMs = SPLASH_DURATION_MS }: Sp
 
   return (
     <div
-      className={`fixed inset-0 z-50 w-full h-dvh flex items-center justify-center bg-[#F7F4EE] select-none transition-opacity duration-[420ms] ease-out overflow-hidden ${
+      className={`fixed inset-0 z-[9999] w-screen h-[100dvh] flex items-center justify-center bg-[#F7F4EE] select-none transition-opacity duration-[420ms] ease-out overflow-hidden ${
         exiting ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
       role="status"

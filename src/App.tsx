@@ -1,20 +1,14 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import { BrowserRouter, Route, Routes, useLocation, useParams } from 'react-router-dom';
+import { App as CapApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
+import { BrowserRouter, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { AppHeader } from './components/AppHeader';
 import { BottomNav } from './components/BottomNav';
 import { SplashScreen } from './components/SplashScreen';
-import {
-  allRecipes,
-  categoriesData,
-  getIndianRecipes,
-  getInternationalRecipes,
-  getLatestRecipes,
-  getNonVegetarianRecipes,
-  getPopularRecipes,
-  getRecipesByCategorySlug,
-  getVegetarianRecipes,
-} from './data/recipes';
+import { RecipeDataProvider, useRecipeData } from './context/RecipeDataContext';
+import { categoriesData } from './data/recipes';
 import { useRecipeLibrary } from './hooks/useRecipeLibrary';
+import { useShoppingList } from './hooks/useShoppingList';
 import { CollectionPage } from './pages/CollectionPage';
 import { ExplorePage } from './pages/ExplorePage';
 import { HomePage } from './pages/HomePage';
@@ -38,6 +32,43 @@ function ScrollToTop({ scrollContainerRef }: { scrollContainerRef: RefObject<HTM
   return null;
 }
 
+function AndroidBackButtonHandler() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const pathRef = useRef(location.pathname);
+
+  useEffect(() => {
+    pathRef.current = location.pathname;
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+
+    let removed = false;
+    const listenerPromise = CapApp.addListener('backButton', () => {
+      // Let any open full-screen modal (e.g. Cook Mode) handle back press first
+      const closeEvent = new CustomEvent('matka:close-modal', { cancelable: true });
+      const notCancelled = window.dispatchEvent(closeEvent);
+      if (!notCancelled) return;
+
+      if (pathRef.current === '/') {
+        CapApp.exitApp();
+      } else {
+        navigate(-1);
+      }
+    });
+
+    return () => {
+      removed = true;
+      listenerPromise.then((handle) => {
+        if (removed) handle.remove();
+      });
+    };
+  }, [navigate]);
+
+  return null;
+}
+
 function CategoryRoute({
   isFavorite,
   onToggleFavorite,
@@ -46,6 +77,16 @@ function CategoryRoute({
   onToggleFavorite: (slug: string) => void;
 }) {
   const { slug = 'all' } = useParams();
+  const {
+    allRecipes,
+    quickUnder30,
+    vegetarian,
+    nonVegetarian,
+    indian,
+    international,
+    getByCategorySlug,
+  } = useRecipeData();
+
   const key = slug.toLowerCase();
 
   if (key === 'all') {
@@ -60,12 +101,24 @@ function CategoryRoute({
       />
     );
   }
+  if (key === 'quick') {
+    return (
+      <CollectionPage
+        title="Under 30 Minutes"
+        description="Fast, everyday meals ready in half an hour or less"
+        recipes={quickUnder30}
+        isFavorite={isFavorite}
+        onToggleFavorite={onToggleFavorite}
+        showCategoryLinks
+      />
+    );
+  }
   if (key === 'vegetarian') {
     return (
       <CollectionPage
         title="Vegetarian Recipes"
         description="Plant-forward curries, bowls, breads, snacks, and desserts"
-        recipes={getVegetarianRecipes()}
+        recipes={vegetarian}
         isFavorite={isFavorite}
         onToggleFavorite={onToggleFavorite}
         showDietFilter={false}
@@ -78,7 +131,7 @@ function CategoryRoute({
       <CollectionPage
         title="Non-Vegetarian Recipes"
         description="Biryanis, roasts, curries, poultry, meat, and seafood dishes"
-        recipes={getNonVegetarianRecipes()}
+        recipes={nonVegetarian}
         isFavorite={isFavorite}
         onToggleFavorite={onToggleFavorite}
         showDietFilter={false}
@@ -91,7 +144,7 @@ function CategoryRoute({
       <CollectionPage
         title="Indian Cuisine"
         description="Traditional curries, biryanis, dosas, dals, breads, and sweets"
-        recipes={getIndianRecipes()}
+        recipes={indian}
         isFavorite={isFavorite}
         onToggleFavorite={onToggleFavorite}
         showCategoryLinks
@@ -103,7 +156,7 @@ function CategoryRoute({
       <CollectionPage
         title="Global Cuisine"
         description="Home-cooked dishes from Italy, Thailand, Mexico, Japan, France, and beyond"
-        recipes={getInternationalRecipes()}
+        recipes={international}
         isFavorite={isFavorite}
         onToggleFavorite={onToggleFavorite}
         showCategoryLinks
@@ -115,7 +168,7 @@ function CategoryRoute({
   const title = meta ? meta.name : slug.replace(/\b\w/g, (l) => l.toUpperCase());
   const description =
     meta?.description || `Complete ${title.toLowerCase()} recipes curated for home cooking.`;
-  const recipes = getRecipesByCategorySlug(key);
+  const recipes = getByCategorySlug(key);
 
   if (!meta && recipes.length === 0) {
     return <NotFoundPage />;
@@ -134,8 +187,11 @@ function CategoryRoute({
 }
 
 function AppShell() {
+  const { allRecipes, quickUnder30, popular, latest, indian, international, vegetarian, nonVegetarian } =
+    useRecipeData();
   const { favoriteSlugs, recentSlugs, toggleFavorite, isFavorite, recordRecent, clearRecent } =
     useRecipeLibrary();
+  const shopping = useShoppingList();
   const mainRef = useRef<HTMLElement | null>(null);
 
   const [showSplash, setShowSplash] = useState<boolean>(true);
@@ -144,10 +200,14 @@ function AppShell() {
     setShowSplash(false);
   }, []);
 
+  if (showSplash) {
+    return <SplashScreen onComplete={handleSplashComplete} />;
+  }
+
   return (
-    <div className="h-[100dvh] max-h-[100dvh] w-full max-w-full overflow-hidden bg-[#F7F4EE] text-[#1E211E] flex flex-col">
-      {showSplash && <SplashScreen onComplete={handleSplashComplete} />}
+    <div className="h-[100dvh] max-h-[100dvh] w-full max-w-full overflow-hidden bg-[#F7F4EE] text-[#1E211E] flex flex-col animate-fade-in">
       <ScrollToTop scrollContainerRef={mainRef} />
+      <AndroidBackButtonHandler />
       <AppHeader savedCount={favoriteSlugs.length} />
 
       <main
@@ -179,6 +239,20 @@ function AppShell() {
                 isFavorite={isFavorite}
                 onToggleFavorite={toggleFavorite}
                 onRecordRecent={recordRecent}
+                onAddToShoppingList={shopping.addItems}
+              />
+            }
+          />
+          <Route
+            path="/quick"
+            element={
+              <CollectionPage
+                title="Under 30 Minutes"
+                description="Fast, everyday meals ready in half an hour or less"
+                recipes={quickUnder30}
+                isFavorite={isFavorite}
+                onToggleFavorite={toggleFavorite}
+                showCategoryLinks
               />
             }
           />
@@ -188,7 +262,7 @@ function AppShell() {
               <CollectionPage
                 title="Vegetarian Recipes"
                 description="Plant-forward curries, bowls, breads, snacks, and desserts"
-                recipes={getVegetarianRecipes()}
+                recipes={vegetarian}
                 isFavorite={isFavorite}
                 onToggleFavorite={toggleFavorite}
                 showDietFilter={false}
@@ -202,7 +276,7 @@ function AppShell() {
               <CollectionPage
                 title="Non-Vegetarian Recipes"
                 description="Biryanis, roasts, curries, poultry, meat, and seafood dishes"
-                recipes={getNonVegetarianRecipes()}
+                recipes={nonVegetarian}
                 isFavorite={isFavorite}
                 onToggleFavorite={toggleFavorite}
                 showDietFilter={false}
@@ -216,7 +290,7 @@ function AppShell() {
               <CollectionPage
                 title="Indian Cuisine"
                 description="Traditional curries, biryanis, dosas, dals, breads, and sweets"
-                recipes={getIndianRecipes()}
+                recipes={indian}
                 isFavorite={isFavorite}
                 onToggleFavorite={toggleFavorite}
                 showCategoryLinks
@@ -229,7 +303,7 @@ function AppShell() {
               <CollectionPage
                 title="International Cuisine"
                 description="Home-cooked dishes from Italy, Thailand, Mexico, Japan, France, and beyond"
-                recipes={getInternationalRecipes()}
+                recipes={international}
                 isFavorite={isFavorite}
                 onToggleFavorite={toggleFavorite}
                 showCategoryLinks
@@ -242,7 +316,7 @@ function AppShell() {
               <CollectionPage
                 title="Popular Recipes"
                 description="Featured favorites and rich multi-ingredient classics"
-                recipes={getPopularRecipes()}
+                recipes={popular}
                 isFavorite={isFavorite}
                 onToggleFavorite={toggleFavorite}
                 showCategoryLinks
@@ -255,7 +329,7 @@ function AppShell() {
               <CollectionPage
                 title="Latest Recipes"
                 description="Recently cataloged open-license dishes added to ALL MATKA"
-                recipes={getLatestRecipes()}
+                recipes={latest}
                 isFavorite={isFavorite}
                 onToggleFavorite={toggleFavorite}
                 showCategoryLinks
@@ -279,6 +353,12 @@ function AppShell() {
                 isFavorite={isFavorite}
                 onToggleFavorite={toggleFavorite}
                 onClearRecent={clearRecent}
+                shoppingItems={shopping.items}
+                onAddCustomShoppingItem={shopping.addCustomItem}
+                onToggleShoppingItem={shopping.toggleItem}
+                onRemoveShoppingItem={shopping.removeItem}
+                onClearCheckedShopping={shopping.clearChecked}
+                onClearAllShopping={shopping.clearAll}
               />
             }
           />
@@ -301,7 +381,9 @@ function AppShell() {
 export default function App() {
   return (
     <BrowserRouter>
-      <AppShell />
+      <RecipeDataProvider>
+        <AppShell />
+      </RecipeDataProvider>
     </BrowserRouter>
   );
 }

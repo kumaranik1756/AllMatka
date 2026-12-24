@@ -28,3 +28,5 @@ android/key.properties
 android/app/*.jks
 android/app/*.keystore
 release-keystore.*
+KEYSTORE_CREDENTIALS.txt
+keystore-backup/

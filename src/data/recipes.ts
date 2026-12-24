@@ -1,71 +1,47 @@
-import indianRaw from './recipes/indian.json';
-import vegetarianRaw from './recipes/vegetarian.json';
-import nonVegetarianRaw from './recipes/non-vegetarian.json';
-import internationalRaw from './recipes/international.json';
 import categoriesRaw from './recipes/categories.json';
 import type { CategoriesData, Recipe } from '../types/recipe';
 
 export const APP_LOGO_PATH = '/logo.png';
-
-export const indianFileRecipes = indianRaw as Recipe[];
-export const vegetarianFileRecipes = vegetarianRaw as Recipe[];
-export const nonVegetarianFileRecipes = nonVegetarianRaw as Recipe[];
-export const internationalFileRecipes = internationalRaw as Recipe[];
 export const categoriesData = categoriesRaw as CategoriesData;
 
-// Combined unique master catalog (strictly zero duplicates across the 4 JSON files)
-export const allRecipes: Recipe[] = [
-  ...indianFileRecipes,
-  ...internationalFileRecipes,
-  ...vegetarianFileRecipes,
-  ...nonVegetarianFileRecipes,
-];
+let cachedRecipes: Recipe[] | null = null;
+let cachedBySlug: Map<string, Recipe> | null = null;
+let loadPromise: Promise<Recipe[]> | null = null;
 
-const recipeBySlugMap = new Map<string, Recipe>();
-for (const r of allRecipes) {
-  recipeBySlugMap.set(r.slug, r);
+export async function loadAllRecipes(): Promise<Recipe[]> {
+  if (cachedRecipes) return cachedRecipes;
+  if (!loadPromise) {
+    loadPromise = Promise.all([
+      import('./recipes/indian.json'),
+      import('./recipes/international.json'),
+      import('./recipes/vegetarian.json'),
+      import('./recipes/non-vegetarian.json'),
+    ]).then(([ind, intl, veg, nonVeg]) => {
+      const combined: Recipe[] = [
+        ...(ind.default as Recipe[]),
+        ...(intl.default as Recipe[]),
+        ...(veg.default as Recipe[]),
+        ...(nonVeg.default as Recipe[]),
+      ];
+      cachedRecipes = combined;
+      cachedBySlug = new Map(combined.map((r) => [r.slug, r]));
+      return combined;
+    });
+  }
+  return loadPromise;
 }
 
-export function getRecipeBySlug(slug: string): Recipe | undefined {
-  return recipeBySlugMap.get(slug);
+export function getCachedRecipes(): Recipe[] {
+  return cachedRecipes || [];
 }
 
-export function getFeaturedRecipes(): Recipe[] {
-  return allRecipes.filter((r) => r.featured);
+export function getCachedRecipeBySlug(slug: string): Recipe | undefined {
+  return cachedBySlug?.get(slug);
 }
 
-export function getPopularRecipes(): Recipe[] {
-  return allRecipes.filter((r) => r.popular);
-}
-
-export function getLatestRecipes(): Recipe[] {
-  return allRecipes.filter((r) => r.recentlyAdded);
-}
-
-export function getVegetarianRecipes(): Recipe[] {
-  return allRecipes.filter((r) => r.diet === 'vegetarian');
-}
-
-export function getNonVegetarianRecipes(): Recipe[] {
-  return allRecipes.filter((r) => r.diet === 'non-vegetarian');
-}
-
-export function getIndianRecipes(): Recipe[] {
-  return allRecipes.filter((r) => r.isIndian);
-}
-
-export function getInternationalRecipes(): Recipe[] {
-  return allRecipes.filter((r) => !r.isIndian);
-}
-
-export function getRecipesByCategorySlug(slug: string): Recipe[] {
-  const normalized = slug.toLowerCase();
-  return allRecipes.filter((r) => r.category.toLowerCase() === normalized);
-}
-
-export function getRelatedRecipes(recipe: Recipe, limit = 6): Recipe[] {
+export function getRelatedFromList(recipes: Recipe[], recipe: Recipe, limit = 4): Recipe[] {
   const scored: { recipe: Recipe; score: number }[] = [];
-  for (const r of allRecipes) {
+  for (const r of recipes) {
     if (r.id === recipe.id) continue;
     let score = 0;
     if (r.cuisine === recipe.cuisine) score += 3;
