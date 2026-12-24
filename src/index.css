@@ -1,0 +1,154 @@
+@import "tailwindcss";
+
+@theme {
+  --color-cream: #F7F4EE;
+  --color-cream-dark: #EFEAE0;
+  --color-surface: #FFFFFF;
+  --color-ink: #1E211E;
+  --color-ink-muted: #5C615C;
+  --color-brand: #1F5E3B;
+  --color-brand-hover: #16462B;
+  --color-brand-soft: #E8F1EB;
+  --color-terracotta: #A9411A;
+  --color-terracotta-soft: #F9EBE4;
+  --font-display: "Fraunces", Georgia, Cambria, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+:root {
+  --bg-canvas: #F7F4EE;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #EFEAE0;
+  --text-primary: #1E211E;
+  --text-muted: #5C615C;
+  --brand-green: #1F5E3B;
+  --brand-green-soft: #E8F1EB;
+  --border-hairline: rgba(30, 33, 30, 0.08);
+}
+
+html {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  height: 100dvh;
+  max-height: 100dvh;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  margin: 0;
+  height: 100dvh;
+  max-height: 100dvh;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+#root {
+  height: 100dvh;
+  max-height: 100dvh;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* Hide scrollbars on horizontal mobile carousels cleanly */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Native-feeling splash animation */
+@keyframes splash-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-splash-rise {
+  animation: splash-rise 480ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes sheet-up {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-sheet-up {
+  animation: sheet-up 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Force compact Categories dropdown dimensions across WebViews */
+.matka-cat-trigger {
+  height: 36px !important;
+  min-height: 36px !important;
+  max-height: 36px !important;
+  padding: 0 12px !important;
+  font-size: 13px !important;
+  line-height: 1.2 !important;
+  border-radius: 10px !important;
+  width: fit-content !important;
+  max-width: 240px !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-splash-rise,
+  .animate-sheet-up {
+    animation: none;
+  }
+}
+
+/* Clean print layout for Recipe Details */
+@media print {
+  header,
+  nav,
+  .no-print {
+    display: none !important;
+  }
+  body,
+  html,
+  #root {
+    background: #ffffff !important;
+    color: #000000 !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  main {
+    padding: 0 !important;
+    max-width: 100% !important;
+    overflow: visible !important;
+  }
+  .print-break-avoid {
+    break-inside: avoid;
+  }
+}

@@ -1,0 +1,30 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+
+# Android / Capacitor build outputs & caches
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/captures/
+android/.cxx/
+android/.idea/
+*.apk
+*.aab
+
+# Release signing keystores & credentials (NEVER commit these!)
+*.jks
+*.keystore
+*.p12
+*.pfx
+key.properties
+android/key.properties
+android/app/*.jks
+android/app/*.keystore
+release-keystore.*

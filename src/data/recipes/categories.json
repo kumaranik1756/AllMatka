@@ -1,0 +1,411 @@
+{
+  "totalRecipes": 1039,
+  "verifiedWithImages": 1039,
+  "files": {
+    "indian": 58,
+    "vegetarian": 388,
+    "nonVegetarian": 347,
+    "international": 246
+  },
+  "mealCategories": [
+    {
+      "slug": "breakfast",
+      "name": "Breakfast",
+      "description": "Crisp dosas, morning skillets, warm grains, and easy starts.",
+      "count": 48,
+      "coverImage": "/src/assets/images/masala_dosa_1798123515204.jpg"
+    },
+    {
+      "slug": "lunch",
+      "name": "Lunch",
+      "description": "Vibrant grain bowls, soups, salads, breads, and midday curries.",
+      "count": 261,
+      "coverImage": "/src/assets/images/mediterranean_bowl_1798123514148.jpg"
+    },
+    {
+      "slug": "dinner",
+      "name": "Dinner",
+      "description": "Slow-simmered matka curries, layered biryanis, and hearty mains.",
+      "count": 395,
+      "coverImage": "/src/assets/images/paneer_butter_masala_1798123514201.jpg"
+    },
+    {
+      "slug": "snacks",
+      "name": "Snacks",
+      "description": "Crisp fritters, small plates, dips, starters, and evening bites.",
+      "count": 115,
+      "coverImage": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/Samosa_1.jpg/960px-Samosa_1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    {
+      "slug": "desserts",
+      "name": "Desserts",
+      "description": "Syrup-soaked classics, baked tarts, puddings, and sweet endings.",
+      "count": 220,
+      "coverImage": "/src/assets/images/gulab_jamun_1798123516526.jpg"
+    }
+  ],
+  "diets": [
+    {
+      "slug": "vegetarian",
+      "name": "Vegetarian",
+      "count": 559,
+      "coverImage": "/src/assets/images/paneer_butter_masala_1798123514201.jpg"
+    },
+    {
+      "slug": "non-vegetarian",
+      "name": "Non-Vegetarian",
+      "count": 480,
+      "coverImage": "/src/assets/images/hyderabadi_biryani_1798123514240.jpg"
+    }
+  ],
+  "cuisines": [
+    {
+      "name": "Indian",
+      "slug": "indian",
+      "count": 58
+    },
+    {
+      "name": "International",
+      "slug": "international",
+      "count": 208
+    },
+    {
+      "name": "British",
+      "slug": "british",
+      "count": 60
+    },
+    {
+      "name": "Spanish",
+      "slug": "spanish",
+      "count": 48
+    },
+    {
+      "name": "American",
+      "slug": "american",
+      "count": 34
+    },
+    {
+      "name": "Turkish",
+      "slug": "turkish",
+      "count": 29
+    },
+    {
+      "name": "Polish",
+      "slug": "polish",
+      "count": 27
+    },
+    {
+      "name": "French",
+      "slug": "french",
+      "count": 27
+    },
+    {
+      "name": "Chinese",
+      "slug": "chinese",
+      "count": 27
+    },
+    {
+      "name": "Jamaican",
+      "slug": "jamaican",
+      "count": 27
+    },
+    {
+      "name": "Vietnamese",
+      "slug": "vietnamese",
+      "count": 27
+    },
+    {
+      "name": "Thai",
+      "slug": "thai",
+      "count": 26
+    },
+    {
+      "name": "Canadian",
+      "slug": "canadian",
+      "count": 21
+    },
+    {
+      "name": "Italian",
+      "slug": "italian",
+      "count": 20
+    },
+    {
+      "name": "Dutch",
+      "slug": "dutch",
+      "count": 18
+    },
+    {
+      "name": "Norwegian",
+      "slug": "norwegian",
+      "count": 18
+    },
+    {
+      "name": "Dominica",
+      "slug": "dominica",
+      "count": 16
+    },
+    {
+      "name": "Cambodia",
+      "slug": "cambodia",
+      "count": 15
+    },
+    {
+      "name": "Australian",
+      "slug": "australian",
+      "count": 13
+    },
+    {
+      "name": "Colombia",
+      "slug": "colombia",
+      "count": 13
+    },
+    {
+      "name": "Saudi Arabian",
+      "slug": "saudi-arabian",
+      "count": 12
+    },
+    {
+      "name": "Algerian",
+      "slug": "algerian",
+      "count": 12
+    },
+    {
+      "name": "Brazilian",
+      "slug": "brazilian",
+      "count": 11
+    },
+    {
+      "name": "Albania",
+      "slug": "albania",
+      "count": 11
+    },
+    {
+      "name": "Venezuelan",
+      "slug": "venezuelan",
+      "count": 10
+    },
+    {
+      "name": "Argentine",
+      "slug": "argentine",
+      "count": 10
+    },
+    {
+      "name": "Japanese",
+      "slug": "japanese",
+      "count": 9
+    },
+    {
+      "name": "Denmark",
+      "slug": "denmark",
+      "count": 9
+    },
+    {
+      "name": "Bulgaria",
+      "slug": "bulgaria",
+      "count": 9
+    },
+    {
+      "name": "Chile",
+      "slug": "chile",
+      "count": 9
+    },
+    {
+      "name": "Cayman Islands",
+      "slug": "cayman-islands",
+      "count": 9
+    },
+    {
+      "name": "Uruguayan",
+      "slug": "uruguayan",
+      "count": 9
+    },
+    {
+      "name": "Irish",
+      "slug": "irish",
+      "count": 8
+    },
+    {
+      "name": "Croatian",
+      "slug": "croatian",
+      "count": 8
+    },
+    {
+      "name": "Afghanistan",
+      "slug": "afghanistan",
+      "count": 8
+    },
+    {
+      "name": "Greek",
+      "slug": "greek",
+      "count": 8
+    },
+    {
+      "name": "Costa Rica",
+      "slug": "costa-rica",
+      "count": 8
+    },
+    {
+      "name": "Filipino",
+      "slug": "filipino",
+      "count": 8
+    },
+    {
+      "name": "Portuguese",
+      "slug": "portuguese",
+      "count": 8
+    },
+    {
+      "name": "Egyptian",
+      "slug": "egyptian",
+      "count": 8
+    },
+    {
+      "name": "Malaysian",
+      "slug": "malaysian",
+      "count": 8
+    },
+    {
+      "name": "Tunisian",
+      "slug": "tunisian",
+      "count": 8
+    },
+    {
+      "name": "Barbados",
+      "slug": "barbados",
+      "count": 8
+    },
+    {
+      "name": "Russian",
+      "slug": "russian",
+      "count": 7
+    },
+    {
+      "name": "Belgium",
+      "slug": "belgium",
+      "count": 7
+    },
+    {
+      "name": "Ukrainian",
+      "slug": "ukrainian",
+      "count": 7
+    },
+    {
+      "name": "Estonia",
+      "slug": "estonia",
+      "count": 6
+    },
+    {
+      "name": "Cuba",
+      "slug": "cuba",
+      "count": 6
+    },
+    {
+      "name": "Moroccan",
+      "slug": "moroccan",
+      "count": 6
+    },
+    {
+      "name": "Aruba",
+      "slug": "aruba",
+      "count": 6
+    },
+    {
+      "name": "Botswana",
+      "slug": "botswana",
+      "count": 6
+    },
+    {
+      "name": "Syrian",
+      "slug": "syrian",
+      "count": 6
+    },
+    {
+      "name": "Mexican",
+      "slug": "mexican",
+      "count": 6
+    },
+    {
+      "name": "Kenyan",
+      "slug": "kenyan",
+      "count": 5
+    },
+    {
+      "name": "Slovak",
+      "slug": "slovak",
+      "count": 4
+    },
+    {
+      "name": "Laos",
+      "slug": "laos",
+      "count": 4
+    },
+    {
+      "name": "Austria",
+      "slug": "austria",
+      "count": 4
+    },
+    {
+      "name": "Antigua And Barbuda",
+      "slug": "antigua-and-barbuda",
+      "count": 4
+    },
+    {
+      "name": "South Asian",
+      "slug": "south-asian",
+      "count": 3
+    },
+    {
+      "name": "Armenia",
+      "slug": "armenia",
+      "count": 3
+    },
+    {
+      "name": "Andorra",
+      "slug": "andorra",
+      "count": 3
+    },
+    {
+      "name": "Azerbaijan",
+      "slug": "azerbaijan",
+      "count": 2
+    },
+    {
+      "name": "Angola",
+      "slug": "angola",
+      "count": 2
+    },
+    {
+      "name": "Mediterranean",
+      "slug": "mediterranean",
+      "count": 1
+    },
+    {
+      "name": "Bahamas",
+      "slug": "bahamas",
+      "count": 1
+    }
+  ],
+  "heroBanner": "/src/assets/images/spices_banner_1798123516637.jpg",
+  "sources": [
+    {
+      "name": "TheMealDB",
+      "url": "https://www.themealdb.com/",
+      "license": "TheMealDB Public Recipe API (Attribution)"
+    },
+    {
+      "name": "Wikibooks Cookbook",
+      "url": "https://en.wikibooks.org/wiki/Cookbook:Table_of_Contents",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "name": "Wikimedia Commons",
+      "url": "https://commons.wikimedia.org/",
+      "license": "Individual CC BY-SA / CC0 / Public Domain per image"
+    },
+    {
+      "name": "ALL MATKA Original Test Kitchen",
+      "url": "https://allmatka.app/",
+      "license": "Original Content (ALL MATKA)"
+    }
+  ]
+}

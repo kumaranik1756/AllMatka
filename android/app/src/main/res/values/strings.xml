@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ALL MATKA</string>
+    <string name="title_activity_main">ALL MATKA</string>
+    <string name="package_name">com.allmatka.app</string>
+    <string name="custom_url_scheme">com.allmatka.app</string>
+</resources>
