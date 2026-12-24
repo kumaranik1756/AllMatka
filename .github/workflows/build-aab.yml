@@ -26,7 +26,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
 
       - name: Set up Java 21 (Temurin)
         uses: actions/setup-java@v4
@@ -111,7 +110,7 @@ jobs:
 
       - name: Install, build, and sync Capacitor Android
         run: |
-          npm ci
+          npm ci || npm install
           npm run build
           npx cap sync android
 
