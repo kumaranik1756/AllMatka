@@ -1,5 +1,6 @@
 import { Compass, Heart, Home, User } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
+import { isNativeApp } from '../utils/platform';
 
 const TABS = [
   { to: '/', label: 'Home', icon: Home },
@@ -10,6 +11,10 @@ const TABS = [
 
 export function BottomNav() {
   const { pathname } = useLocation();
+
+  if (!isNativeApp()) {
+    return null;
+  }
 
   const isActive = (to: string) => {
     if (to === '/') return pathname === '/';
@@ -46,7 +51,7 @@ export function BottomNav() {
         left: 0,
         right: 0,
         zIndex: 50,
-        paddingBottom: 'env(safe-area-inset-bottom)',
+        paddingBottom: 'env(safe-area-inset-bottom, 0px)',
       }}
       className="shrink-0 bg-white/95 backdrop-blur-lg border-t border-[#1E211E]/[0.08] shadow-[0_-6px_24px_-12px_rgba(30,33,30,0.12)] no-print"
     >

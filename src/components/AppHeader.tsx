@@ -13,8 +13,11 @@ export function AppHeader({ savedCount }: AppHeaderProps) {
   const isTopLevel = ['/', '/search', '/saved', '/profile', '/policy'].includes(location.pathname);
 
   return (
-    <header className="shrink-0 z-30 h-14 bg-[#F7F4EE]/95 backdrop-blur-md border-b border-[#1E211E]/[0.07] no-print">
-      <div className="max-w-6xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-3">
+    <header
+      className="shrink-0 z-30 bg-[#F7F4EE]/95 backdrop-blur-md border-b border-[#1E211E]/[0.07] no-print safe-area-top"
+      style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
+    >
+      <div className="max-w-6xl mx-auto h-14 px-4 sm:px-6 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           {!isTopLevel && (
             <button

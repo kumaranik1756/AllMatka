@@ -142,8 +142,12 @@ export function CookModeModal({ recipe, servings, onClose }: CookModeModalProps)
       aria-label={`Cook Mode: ${recipe.name}`}
     >
       {/* Top Bar */}
-      <div className="shrink-0 h-14 px-4 sm:px-6 border-b border-[#1E211E]/[0.08] flex items-center justify-between gap-3 bg-[#F7F4EE]">
-        <div className="min-w-0">
+      <div
+        className="shrink-0 border-b border-[#1E211E]/[0.08] bg-[#F7F4EE]"
+        style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
+      >
+        <div className="h-14 px-4 sm:px-6 flex items-center justify-between gap-3">
+          <div className="min-w-0">
           <div className="text-xs font-semibold text-[#1F5E3B] truncate flex items-center gap-1.5">
             <span>Cook Mode</span>
             {wakeActive && (
@@ -181,6 +185,7 @@ export function CookModeModal({ recipe, servings, onClose }: CookModeModalProps)
           >
             <X className="w-4 h-4" strokeWidth={2.2} />
           </button>
+        </div>
         </div>
       </div>
 
@@ -290,7 +295,7 @@ export function CookModeModal({ recipe, servings, onClose }: CookModeModalProps)
       </div>
 
       {/* Bottom Step Navigation Controls */}
-      <div className="shrink-0 px-4 sm:px-6 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] border-t border-[#1E211E]/[0.08] bg-white">
+      <div className="shrink-0 px-4 sm:px-6 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] border-t border-[#1E211E]/[0.08] bg-white">
         <div className="max-w-2xl mx-auto grid grid-cols-2 gap-3">
           <button
             type="button"

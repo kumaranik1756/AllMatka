@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { App as CapApp } from '@capacitor/app';
-import { Capacitor } from '@capacitor/core';
 import { BrowserRouter, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { AppHeader } from './components/AppHeader';
 import { BottomNav } from './components/BottomNav';
@@ -23,6 +22,7 @@ import {
 import { PolicyHubPage } from './pages/PolicyHubPage';
 import { RecipeDetailPage } from './pages/RecipeDetailPage';
 import { SavedPage } from './pages/SavedPage';
+import { isNativeApp } from './utils/platform';
 
 function ScrollToTop({ scrollContainerRef }: { scrollContainerRef: RefObject<HTMLElement | null> }) {
   const { pathname } = useLocation();
@@ -42,7 +42,7 @@ function AndroidBackButtonHandler() {
   }, [location.pathname]);
 
   useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return;
+    if (!isNativeApp()) return;
 
     let removed = false;
     const listenerPromise = CapApp.addListener('backButton', () => {
@@ -204,6 +204,8 @@ function AppShell() {
     return <SplashScreen onComplete={handleSplashComplete} />;
   }
 
+  const showBottomNav = isNativeApp();
+
   return (
     <div className="h-[100dvh] max-h-[100dvh] w-full max-w-full overflow-hidden bg-[#F7F4EE] text-[#1E211E] flex flex-col animate-fade-in">
       <ScrollToTop scrollContainerRef={mainRef} />
@@ -212,7 +214,9 @@ function AppShell() {
 
       <main
         ref={mainRef}
-        className="flex-1 min-h-0 w-full max-w-full overflow-y-auto overflow-x-clip overscroll-contain pb-[calc(5.25rem+env(safe-area-inset-bottom))]"
+        className={`flex-1 min-h-0 w-full max-w-full overflow-y-auto overflow-x-clip overscroll-contain ${
+          showBottomNav ? 'pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))]' : 'pb-6'
+        }`}
       >
         <Routes>
           <Route
@@ -373,7 +377,7 @@ function AppShell() {
         </Routes>
       </main>
 
-      <BottomNav />
+      {showBottomNav && <BottomNav />}
     </div>
   );
 }
