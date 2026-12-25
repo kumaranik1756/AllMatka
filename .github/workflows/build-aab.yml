@@ -41,9 +41,9 @@ jobs:
         working-directory: android
         env:
           KEYSTORE_PATH: release-keystore.jks
-          KEYSTORE_PASSWORD: YAHAN_APNA_KEYSTORE_PASSWORD_DAALEIN
+          KEYSTORE_PASSWORD: ANCe8OIuqqDHEfWXkS3NZdE4D5sm
           KEY_ALIAS: allmatka
-          KEY_PASSWORD: YAHAN_APNA_KEY_PASSWORD_DAALEIN
+          KEY_PASSWORD: ANCe8OIuqqDHEfWXkS3NZdE4D5sm
         run: |
           chmod +x gradlew
           ./gradlew bundleRelease --no-daemon
