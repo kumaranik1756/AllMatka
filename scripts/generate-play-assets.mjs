@@ -15,7 +15,7 @@ const SANS_REG = '/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf';
 
 // Generated & local brand images
 const IMG = {
-  icon: 'src/assets/images/play_app_icon_1798275573204.jpg',
+  icon: 'public/logo.png',
   feature: 'src/assets/images/play_feature_spread_1798275573631.jpg',
   dal: 'src/assets/images/play_dal_makhani_1798275574680.jpg',
   street: 'src/assets/images/play_street_food_1798275574418.jpg',
@@ -74,17 +74,28 @@ function roundedPhoto(srcPath, w, h, radius, outPath, gravity = 'Center') {
   return outPath;
 }
 
-function buildAppIcon() {
-  const out = path.join(OUT_DIR, '01-app-icon-512x512.png');
-  // Slight scale-up so the matka pot feels bold and commanding on home screens
+function resizeLogo(size, outPath) {
   magick([
     IMG.icon,
+    '-resize', `${size}x${size}`,
     '-gravity', 'Center',
-    '-crop', '82%x82%+0+0', '+repage',
-    '-resize', '512x512^',
+    '-background', 'none',
+    '-extent', `${size}x${size}`,
+    outPath,
+  ]);
+  return outPath;
+}
+
+function buildAppIcon() {
+  const out = path.join(OUT_DIR, '01-app-icon-512x512.png');
+  // Place exact real logo centered on matching warm cream (#FCF9F1), zero transparency
+  magick([
+    '-size', '512x512', 'xc:#FCF9F1',
+    '(', IMG.icon, '-resize', '468x468', ')',
     '-gravity', 'Center',
-    '-extent', '512x512',
-    '-background', C.cream,
+    '-compose', 'Over',
+    '-composite',
+    '-background', '#FCF9F1',
     '-alpha', 'remove',
     '-alpha', 'off',
     out,
@@ -94,7 +105,7 @@ function buildAppIcon() {
 
 function buildFeatureGraphic() {
   const out = path.join(OUT_DIR, '02-feature-graphic-1024x500.png');
-  const iconBadge = roundedPhoto(IMG.icon, 56, 56, 14, path.join(TMP_DIR, 'feat_icon.png'));
+  const logoBadge = resizeLogo(110, path.join(TMP_DIR, 'feat_real_logo.png'));
 
   magick([
     IMG.feature,
@@ -104,34 +115,33 @@ function buildFeatureGraphic() {
     // Smooth warm left scrim so typography reads crisply on every device
     '(', '-size', '460x500', 'gradient:#FFF8F0-#F5EBD8', '-rotate', '-90', '-resize', '460x500!', ')',
     '-gravity', 'West', '-geometry', '+0+0', '-compose', 'Over', '-composite',
-    // Soft feather blend at x=430..530 so transition melts naturally into wood
+    // Soft feather blend at x=450..560 so transition melts naturally into wood
     '(', '-size', '110x500', 'xc:#F5EBD8', '-alpha', 'set',
          '-channel', 'A', '-evaluate', 'set', '0%',
          '(', '-size', '110x500', 'gradient:white-black', '-rotate', '-90', '-resize', '110x500!', ')',
          '-compose', 'CopyOpacity', '-composite',
     ')',
     '-gravity', 'NorthWest', '-geometry', '+450+0', '-compose', 'Over', '-composite',
-    // Left-edge subtle top accent strip
+    // Subtle top gold accent strip
     '-fill', C.gold, '-draw', 'rectangle 0,0 1024,5',
-    // Small app logo icon
-    iconBadge, '-gravity', 'NorthWest', '-geometry', '+58+82', '-compose', 'Over', '-composite',
-    // Brand border around icon
-    '-fill', 'none', '-stroke', '#D8C9B0', '-strokewidth', '1.5',
-    '-draw', 'roundrectangle 58,82 114,138 14,14',
+    // Real ALL MATKA logo prominently placed on the left
+    logoBadge, '-gravity', 'NorthWest', '-geometry', '+54+48', '-compose', 'Over', '-composite',
+    // Eyebrow beside real logo
     '-stroke', 'none',
-    // Eyebrow next to icon
     '-font', SANS_BOLD, '-pointsize', '15', '-fill', C.green,
-    '-gravity', 'NorthWest', '-annotate', '+128+103', 'AUTHENTIC INDIAN KITCHEN',
+    '-gravity', 'NorthWest', '-annotate', '+180+82', 'AUTHENTIC INDIAN',
+    '-font', SANS_BOLD, '-pointsize', '15', '-fill', C.terra,
+    '-gravity', 'NorthWest', '-annotate', '+180+104', 'CLAY-POT KITCHEN',
     // Bold main title (2 stacked lines)
-    '-font', SERIF_BOLD, '-pointsize', '56', '-fill', C.ink,
-    '-gravity', 'NorthWest', '-annotate', '+56+166', 'ALL MATKA',
-    '-font', SERIF_BOLD, '-pointsize', '56', '-fill', C.terra,
-    '-gravity', 'NorthWest', '-annotate', '+56+230', 'RECIPE',
+    '-font', SERIF_BOLD, '-pointsize', '54', '-fill', C.ink,
+    '-gravity', 'NorthWest', '-annotate', '+56+182', 'ALL MATKA',
+    '-font', SERIF_BOLD, '-pointsize', '54', '-fill', C.terra,
+    '-gravity', 'NorthWest', '-annotate', '+56+242', 'RECIPE',
     // Golden divider line
-    '-fill', C.gold, '-draw', 'roundrectangle 58,312 128,317 2,2',
+    '-fill', C.gold, '-draw', 'roundrectangle 58,318 128,323 2,2',
     // Tagline
     '-font', SANS_REG, '-pointsize', '21', '-fill', '#464A46',
-    '-gravity', 'NorthWest', '-annotate', '+58+336', 'Authentic Clay-Pot Recipes',
+    '-gravity', 'NorthWest', '-annotate', '+58+338', 'Authentic Clay-Pot Recipes',
     '-annotate', '+58+366', 'at Home',
     // Clean bottom highlight row
     '-fill', C.green, '-draw', 'roundrectangle 58,418 228,454 18,18',
@@ -182,6 +192,8 @@ function buildPhoneShellBase(screenPng, filename, headline, subtitle, activeNav 
     screenMasked,
   ]);
 
+  const topLogo = resizeLogo(54, path.join(TMP_DIR, 'top_real_logo.png'));
+
   // Decorative background canvas (1080 x 1920)
   const cmd = [
     '-size', '1080x1920', `gradient:${C.cream}-${C.beige}`,
@@ -189,10 +201,10 @@ function buildPhoneShellBase(screenPng, filename, headline, subtitle, activeNav 
     '-fill', 'rgba(212,175,55,0.10)', '-draw', 'circle 1020,160 1020,420',
     '-fill', 'rgba(169,65,26,0.06)', '-draw', 'circle 60,1680 60,1980',
     '-fill', 'rgba(31,94,59,0.06)', '-draw', 'circle 980,1420 980,1660',
-    // Top eyebrow tag
-    '-fill', C.gold, '-draw', 'circle 428,82 428,88',
-    '-font', SANS_BOLD, '-pointsize', '20', '-fill', C.green,
-    '-gravity', 'North', '-annotate', '+16+70', 'ALL MATKA RECIPE',
+    // Top eyebrow with REAL ALL MATKA logo on EVERY screenshot
+    topLogo, '-gravity', 'NorthWest', '-geometry', '+392+46', '-compose', 'Over', '-composite',
+    '-font', SANS_BOLD, '-pointsize', '21', '-fill', C.green,
+    '-gravity', 'NorthWest', '-annotate', '+458+62', 'ALL MATKA RECIPE',
     // Main Headline
     '-font', SERIF_BOLD, '-pointsize', '60', '-fill', C.ink,
     '-gravity', 'North', '-annotate', '+0+122', headline,
@@ -255,9 +267,9 @@ function drawHeart(cx, cy, s, fillColor, strokeColor = 'none', strokeWidth = 2.5
 
 function appHeaderArgs(iconSmall) {
   return [
-    iconSmall, '-gravity', 'NorthWest', '-geometry', '+28+68', '-compose', 'Over', '-composite',
+    iconSmall, '-gravity', 'NorthWest', '-geometry', '+28+65', '-compose', 'Over', '-composite',
     '-font', SERIF_BOLD, '-pointsize', '30', '-fill', C.ink,
-    '-gravity', 'NorthWest', '-annotate', '+86+76', 'ALL MATKA',
+    '-gravity', 'NorthWest', '-annotate', '+90+76', 'ALL MATKA',
     // Search circle button
     '-fill', '#EFEAE0', '-draw', 'circle 664,94 664,118',
     '-fill', 'none', '-stroke', C.ink, '-strokewidth', '2.5',
@@ -328,7 +340,7 @@ function drawVegDot(x, y, isVeg = true) {
 // SCREENSHOT 1: Home / Featured
 // ------------------------------------------------------------
 function buildScreen1() {
-  const iconSmall = roundedPhoto(IMG.icon, 48, 48, 12, path.join(TMP_DIR, 'hdr_icon.png'));
+  const iconSmall = resizeLogo(52, path.join(TMP_DIR, 'hdr_real_logo.png'));
   const gulabHero = roundedPhoto(IMG.gulab, 668, 420, 22, path.join(TMP_DIR, 's1_gulab.png'));
   const paneerSm = roundedPhoto(IMG.paneer, 326, 200, 18, path.join(TMP_DIR, 's1_paneer.png'));
   const dalSm = roundedPhoto(IMG.dal, 326, 200, 18, path.join(TMP_DIR, 's1_dal.png'));
@@ -406,7 +418,7 @@ function buildScreen1() {
 // SCREENSHOT 2: Explore / Categories
 // ------------------------------------------------------------
 function buildScreen2() {
-  const iconSmall = roundedPhoto(IMG.icon, 48, 48, 12, path.join(TMP_DIR, 'hdr_icon.png'));
+  const iconSmall = resizeLogo(52, path.join(TMP_DIR, 'hdr_real_logo.png'));
   const c1 = roundedPhoto(IMG.paneer, 340, 260, 20, path.join(TMP_DIR, 's2_c1.png'));
   const c2 = roundedPhoto(IMG.biryani, 340, 260, 20, path.join(TMP_DIR, 's2_c2.png'));
   const c3 = roundedPhoto(IMG.gulab, 340, 260, 20, path.join(TMP_DIR, 's2_c3.png'));
@@ -571,7 +583,7 @@ function buildIngredientRows(items, startY, stepY) {
 // SCREENSHOT 4: Search & Filter
 // ------------------------------------------------------------
 function buildScreen4() {
-  const iconSmall = roundedPhoto(IMG.icon, 48, 48, 12, path.join(TMP_DIR, 'hdr_icon.png'));
+  const iconSmall = resizeLogo(52, path.join(TMP_DIR, 'hdr_real_logo.png'));
   const r1 = roundedPhoto(IMG.paneer, 340, 224, 18, path.join(TMP_DIR, 's4_r1.png'));
   const r2 = roundedPhoto(IMG.dal, 340, 224, 18, path.join(TMP_DIR, 's4_r2.png'));
   const r3 = roundedPhoto(IMG.street, 340, 224, 18, path.join(TMP_DIR, 's4_r3.png'));
@@ -661,7 +673,7 @@ function buildScreen4() {
 // SCREENSHOT 5: Saved / Favourites
 // ------------------------------------------------------------
 function buildScreen5() {
-  const iconSmall = roundedPhoto(IMG.icon, 48, 48, 12, path.join(TMP_DIR, 'hdr_icon.png'));
+  const iconSmall = resizeLogo(52, path.join(TMP_DIR, 'hdr_real_logo.png'));
   const s1 = roundedPhoto(IMG.biryani, 340, 232, 18, path.join(TMP_DIR, 's5_1.png'));
   const s2 = roundedPhoto(IMG.gulab, 340, 232, 18, path.join(TMP_DIR, 's5_2.png'));
   const s3 = roundedPhoto(IMG.dal, 340, 232, 18, path.join(TMP_DIR, 's5_3.png'));
@@ -812,8 +824,8 @@ function buildScreen6() {
 // SCREENSHOT 7: Clean Profile / Experience
 // ------------------------------------------------------------
 function buildScreen7() {
-  const iconSmall = roundedPhoto(IMG.icon, 48, 48, 12, path.join(TMP_DIR, 'hdr_icon.png'));
-  const logoBig = roundedPhoto(IMG.icon, 136, 136, 30, path.join(TMP_DIR, 's7_logo.png'));
+  const iconSmall = resizeLogo(52, path.join(TMP_DIR, 'hdr_real_logo.png'));
+  const logoBig = resizeLogo(144, path.join(TMP_DIR, 's7_real_logo.png'));
   const spiceStrip = roundedPhoto(IMG.spices, 712, 180, 22, path.join(TMP_DIR, 's7_spices.png'));
   const scr = path.join(TMP_DIR, 'screen_07.png');
 
@@ -849,9 +861,7 @@ function buildScreen7() {
     ...appHeaderArgs(iconSmall),
     // Brand Hero Card
     '-fill', C.white, '-draw', 'roundrectangle 32,166 744,412 28,28',
-    logoBig, '-gravity', 'NorthWest', '-geometry', '+58+218', '-compose', 'Over', '-composite',
-    '-stroke', C.beigeDeep, '-strokewidth', '2', '-fill', 'none',
-    '-draw', 'roundrectangle 58,218 194,354 30,30',
+    logoBig, '-gravity', 'NorthWest', '-geometry', '+54+216', '-compose', 'Over', '-composite',
     '-stroke', 'none',
     '-font', SERIF_BOLD, '-pointsize', '36', '-fill', C.ink,
     '-gravity', 'NorthWest', '-annotate', '+224+228', 'ALL MATKA',
